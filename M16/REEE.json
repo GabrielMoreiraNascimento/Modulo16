@@ -1,0 +1,107 @@
+{
+    "type": "FeatureCollection",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "EPSG:4326"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "id": 1,
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -9.18429837584413,
+                    38.776590170877
+                ]
+            },
+            "properties": {
+                "OBJECTID": 1,
+                "COD_SIG": 17770,
+                "IDTIPO": "9111",
+                "TPRS_AB": "E P-a-P",
+                "TPRS_DESC": "Entidades com remoção porta-a-porta",
+                "FRE_AB": "Carnide",
+                "TOP_MOD_1": "Estrada Militar",
+                "PRSL_LOCAL": "Parque de Viaturas CML",
+                "PRODUTOR": "n.a.",
+                "SE_ANNO_CAD_DATA": "",
+                "GlobalID": "f6f61857-e4b7-4b9b-bf64-f43e15c7bcc3"
+            }
+        },
+        {
+            "type": "Feature",
+            "id": 2,
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -9.18404960384595,
+                    38.7236268744744
+                ]
+            },
+            "properties": {
+                "OBJECTID": 2,
+                "COD_SIG": 17769,
+                "IDTIPO": "9111",
+                "TPRS_AB": "E P-a-P",
+                "TPRS_DESC": "Entidades com remoção porta-a-porta",
+                "FRE_AB": "Alcântara",
+                "TOP_MOD_1": "Estrada Pimenteira",
+                "PRSL_LOCAL": "CML - Ecocentro Monsanto",
+                "PRODUTOR": "n.a.",
+                "SE_ANNO_CAD_DATA": "",
+                "GlobalID": "c4674b62-65c3-4fa4-b5b0-21ba39cb2c6f"
+            }
+        },
+        {
+            "type": "Feature",
+            "id": 3,
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -9.17388520495049,
+                    38.7774401725811
+                ]
+            },
+            "properties": {
+                "OBJECTID": 3,
+                "COD_SIG": 9912,
+                "IDTIPO": "9111",
+                "TPRS_AB": "E P-a-P",
+                "TPRS_DESC": "Entidades com remoção porta-a-porta",
+                "FRE_AB": "Lumiar",
+                "TOP_MOD_1": "Estrada Militar",
+                "PRSL_LOCAL": "Centro de Triagem e Ecocentro da Valorsul",
+                "PRODUTOR": "n.a.",
+                "SE_ANNO_CAD_DATA": "",
+                "GlobalID": "a7501846-5d62-4c0d-8e74-a3cd9b20cca5"
+            }
+        },
+        {
+            "type": "Feature",
+            "id": 4,
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -9.14981749497078,
+                    38.7576101704254
+                ]
+            },
+            "properties": {
+                "OBJECTID": 4,
+                "COD_SIG": 830,
+                "IDTIPO": "9111",
+                "TPRS_AB": "CRP",
+                "TPRS_DESC": "Centro de recepção de papel",
+                "FRE_AB": "Alvalade",
+                "TOP_MOD_1": "Rua Murtas",
+                "PRSL_LOCAL": "Posto de Limpeza das Murtas",
+                "PRODUTOR": "n.a.",
+                "SE_ANNO_CAD_DATA": "",
+                "GlobalID": "201316ad-8b0e-40da-9d18-8e8b9a68f4b9"
+            }
+        }
+    ]
+}

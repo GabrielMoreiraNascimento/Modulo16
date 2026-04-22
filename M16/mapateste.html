@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Lisboa</title>
+    
+    <!-- CSS do Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <style>
+        body {
+            font-family: Arial;
+            
+        }
+        #search-container {
+            position: absolute;
+            top: 15px;
+            left: 17%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 2px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            z-index: 1000;
+        }
+        input {
+            padding: 10px;
+            width: 250px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+        }
+        button {
+            padding: 10px;
+            font-size: 18px;
+            background-color: white;
+            color: white;
+            cursor:pointer;
+            border: none;
+            border-radius: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;           
+        }
+        #suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background: white;
+            border: 1px solid #ccc;
+            border-top: none;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            border-radius: 10px;
+        }
+        .suggestion {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #ddd;
+            
+        }
+        .suggestion:hover {
+            background-color: #f0f0f0;
+        }
+        #map {
+            height:97vh;
+            width:98vw;
+            margin:auto;
+            border-radius:10px;
+        }
+        .leaflet-control-layers label {
+            display: flex;
+            align-items: center;
+        }
+
+        .leaflet-control-layers-list label {
+            display: flex !important;
+            align-items: center !important;
+            gap: 2px !important;
+            white-space: nowrap !important;
+        }
+
+        .leaflet-control-layers-list input[type="radio"],
+        .leaflet-control-layers-list input[type="checkbox"] {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 14px !important;
+            height: 14px !important;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="search-container">
+        <input type="text" id="search" placeholder="Pesquisar" onkeyup="getSuggestions()">
+        <button onclick="searchLocation()">🔎</button>
+        <div id="suggestions"></div>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <script>
+         // Criando o mapa e definindo um ponto inicial
+         var map = L.map('map').setView([38.743164, -9.132753], 11.5); // Ponto inicial Lisboa
+
+        // Camada base do mapa
+        const baseLayer =L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Criando um marcador na EPBJC
+        var marker = L.marker([0,0]).addTo(map);
+
+        var highlightedRoute = null; // Para armazenar a linha da rua pesquisada
+
+        // Criar Layer Group para as freguesias
+        var freguesiasLayer = L.layerGroup();
+        var ecopontosLayer = L.layerGroup();
+        var vidroesLayer = L.layerGroup();
+        var pilhoesLayer = L.layerGroup();
+
+        
+        function getSuggestions() {
+            var query = document.getElementById("search").value;
+            if (query.length < 3) {
+                document.getElementById("suggestions").innerHTML = "";
+                return;
+            }
+
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${query}&addressdetails=1&limit=5&countrycodes=PT`)
+                .then(response => response.json())
+                .then(data => {
+                    var suggestionsBox = document.getElementById("suggestions");
+                    suggestionsBox.innerHTML = "";
+
+                    data.forEach(place => {
+                        var suggestion = document.createElement("div");
+                        suggestion.classList.add("suggestion");
+                        suggestion.innerText = place.display_name;
+                        suggestion.onclick = function () {
+                            document.getElementById("search").value = place.display_name;
+                            searchLocation(place.lat, place.lon, place.osm_id, place.osm_type);
+                            suggestionsBox.innerHTML = "";
+                        };
+                        suggestionsBox.appendChild(suggestion);
+                    });
+                })
+                .catch(error => console.error("Erro ao buscar sugestões:", error));
+        }
+
+        
+        function searchLocation(lat = null, lon = null, osmId = null, osmType = null) {
+            var query = document.getElementById("search").value;
+
+            if (lat && lon) {
+                map.setView([lat, lon], 16);
+                marker.setLatLng([lat, lon])
+                      .bindPopup(`<b>${query}</b>`)
+                      .openPopup();
+
+                if (osmId && osmType) {
+                    highlightStreet(osmId, osmType);
+                }
+                return;
+            }
+
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${query}&countrycodes=PT`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        lat = data[0].lat;
+                        lon = data[0].lon;
+                        osmId = data[0].osm_id;
+                        osmType = data[0].osm_type;
+
+                        map.setView([lat, lon], 16);
+                        marker.setLatLng([lat, lon])
+                              .bindPopup(`<b>${query}</b>`)
+                              .openPopup();
+
+                        highlightStreet(osmId, osmType);
+                    } else {
+                        alert("Local não encontrado. Tente novamente.");
+                    }
+                })
+                .catch(error => console.error("Erro na busca:", error));
+        }
+
+        function highlightStreet(osmId, osmType) {
+            var type = osmType === "way" ? "way" : "relation"; // Determina se é rua ou outra entidade
+
+            fetch(`https://overpass-api.de/api/interpreter?data=[out:json];${type}(${osmId});out geom;`)
+                .then(response => response.json())
+                .then(data => {
+                    if (highlightedRoute) {
+                        map.removeLayer(highlightedRoute);
+                    }
+
+                    if (data.elements.length > 0 && data.elements[0].geometry) {
+                        var coordinates = data.elements[0].geometry.map(coord => [coord.lat, coord.lon]);
+
+                        highlightedRoute = L.polyline(coordinates, {
+                            color: "blue",
+                            weight: 4,
+                            opacity: 0.8
+                        }).addTo(map);
+                    }
+                })
+                .catch(error => console.error("Erro ao destacar rua:", error));
+        }
+
+        function getRandomColor() {
+            return "#" + Math.floor(Math.random()*16777215).toString(16);
+        }
+
+        function loadFreguesias() {
+            fetch("https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Limite_Cartografia/FeatureServer/0/query?outFields=*&where=1%3D1&f=geojson")
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            return {
+                                color: getRandomColor(),
+                                weight: 2, 
+                                opacity: 1, //Opacidade Borda                        
+                            };
+                        },
+                        onEachFeature: function (feature, layer) {
+                            if (feature.properties) {
+                                layer.bindPopup(`<b>Área:</b> ${feature.properties.NOME || "Desconhecido"}`);
+                            }
+                        }
+                    }).addTo(freguesiasLayer);
+                })
+                .catch(error => console.error("Erro ao carregar GeoJSON:", error));
+        }
+
+        function loadEcopontos() {
+            fetch("https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Amb_Reciclagem/FeatureServer/2/query?outFields=*&where=1%3D1&f=geojson")
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        pointToLayer: function (feature, latlng) {
+                            var lixoIcon = L.icon({
+                                iconUrl: '/imagens/ecoponto.png',
+                                iconSize: [30, 30],
+                                iconAnchor: [15, 30],
+                                popupAnchor: [0, -30]
+                            });
+                            return L.marker(latlng, { icon: lixoIcon });
+                        },
+                        onEachFeature: function (feature, layer) {
+                            layer.bindPopup(`<b>Ecoponto:</b> ${feature.properties.PRSL_LOCAL || "Desconhecido"}`);
+                        }
+                    }).addTo(ecopontosLayer);
+                })
+                .catch(error => console.error("Erro ao carregar ecopontos:", error));
+        }
+
+        function loadVidroes() {
+            fetch(`https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Amb_Reciclagem/FeatureServer/6/query?outFields=*&where=1%3D1&f=geojson`)
+            .then(response => response.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    pointToLayer: function (feature, latlng) {
+                            var lixoIcon = L.icon({
+                                iconUrl: '/imagens/vidroes.PNG',
+                                iconSize: [30, 30],
+                                iconAnchor: [15, 30],
+                                popupAnchor: [0, -30]
+                            });
+                            return L.marker(latlng, { icon: lixoIcon });
+                        },
+                    onEachFeature: function (feature, layer) {
+                            layer.bindPopup(`<b>Vidrão:</b> ${feature.properties.PRSL_LOCAL || "Desconhecido"}`);
+                        }
+                }).addTo(vidroesLayer);
+            });
+        }
+
+        function loadPilhoes() {
+            fetch(`https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Amb_Reciclagem/FeatureServer/9/query?outFields=*&where=1%3D1&f=geojson`)
+            .then(response => response.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    pointToLayer: function (feature, latlng) {
+                            var lixoIcon = L.icon({
+                                iconUrl: '/imagens/pilhao.png',
+                                iconSize: [30, 30],
+                                iconAnchor: [15, 30],
+                                popupAnchor: [0, -30]
+                            });
+                            return L.marker(latlng, { icon: lixoIcon });
+                        },
+                    onEachFeature: function (feature, layer) {
+                            layer.bindPopup(`<b>Vidrão:</b> ${feature.properties.PRSL_LOCAL || "Desconhecido"}`);
+                        }
+                }).addTo(pilhoesLayer);
+            });
+        }
+
+
+        loadFreguesias();
+        loadEcopontos();
+        loadVidroes();
+        loadPilhoes();
+
+        // Controle de camadas
+        const baseMaps = {
+            "OpenStreetMap": baseLayer
+        };
+
+        var overlayMaps = {
+            "Freguesias": freguesiasLayer,
+            "Ecopontos": ecopontosLayer,
+            "Vidrões": vidroesLayer,
+            "Pilhões": pilhoesLayer
+        };
+
+        // Adicionar controle de camadas
+        L.control.layers(baseMaps, overlayMaps).addTo(map);
+    </script>
+
+</body>
+</html>
